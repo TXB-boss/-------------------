@@ -40,6 +40,7 @@ public class ScoreServiceImpl extends ServiceImpl<ScoreMapper, Score> implements
         if (type != null) {
             wrapper.eq(Score::getType, type);
         }
+        wrapper.orderByAsc(Score::getCreateTime);
         
         List<Score> scores = this.list(wrapper);
         
@@ -51,6 +52,8 @@ public class ScoreServiceImpl extends ServiceImpl<ScoreMapper, Score> implements
             result.put("passCount", 0);
             result.put("excellentCount", 0);
             result.put("scoreDistribution", new HashMap<>());
+            result.put("scoreTrend", new ArrayList<>());
+            result.put("trendLabels", new ArrayList<>());
             return result;
         }
         
@@ -67,7 +70,11 @@ public class ScoreServiceImpl extends ServiceImpl<ScoreMapper, Score> implements
         distribution.put("80-89", 0);
         distribution.put("90-100", 0);
         
-        for (Score score : scores) {
+        List<BigDecimal> scoreTrend = new ArrayList<>();
+        List<String> trendLabels = new ArrayList<>();
+        
+        for (int i = 0; i < scores.size(); i++) {
+            Score score = scores.get(i);
             BigDecimal s = score.getScore();
             total = total.add(s);
             
@@ -88,6 +95,9 @@ public class ScoreServiceImpl extends ServiceImpl<ScoreMapper, Score> implements
             } else {
                 distribution.put("90-100", distribution.get("90-100") + 1);
             }
+            
+            scoreTrend.add(s);
+            trendLabels.add("第" + (i + 1) + "次");
         }
         
         BigDecimal avg = total.divide(new BigDecimal(scores.size()), 2, RoundingMode.HALF_UP);
@@ -99,6 +109,8 @@ public class ScoreServiceImpl extends ServiceImpl<ScoreMapper, Score> implements
         result.put("passCount", passCount);
         result.put("excellentCount", excellentCount);
         result.put("scoreDistribution", distribution);
+        result.put("scoreTrend", scoreTrend);
+        result.put("trendLabels", trendLabels);
         
         return result;
     }

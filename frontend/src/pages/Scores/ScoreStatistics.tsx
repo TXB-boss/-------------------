@@ -9,7 +9,7 @@ const { Option } = Select
 export default function ScoreStatistics() {
   const [loading, setLoading] = useState(false)
   const [statistics, setStatistics] = useState<any>(null)
-  const [filterType, setFilterType] = useState<number | undefined>()
+  const [filterType, setFilterType] = useState<number | null>(null)
   const barChartRef = useRef<HTMLDivElement>(null)
   const pieChartRef = useRef<HTMLDivElement>(null)
   const lineChartRef = useRef<HTMLDivElement>(null)
@@ -20,7 +20,7 @@ export default function ScoreStatistics() {
   const loadStatistics = async () => {
     setLoading(true)
     try {
-      const res: any = await scoreApi.getStatistics({ type: filterType })
+      const res: any = await scoreApi.getStatistics({ type: filterType === null ? undefined : filterType })
       if (res.code === 200) {
         setStatistics(res.data)
       }
@@ -104,14 +104,17 @@ export default function ScoreStatistics() {
         lineChart.current = echarts.init(lineChartRef.current)
       }
 
+      const scoreTrend = statistics.scoreTrend || []
+      const trendLabels = statistics.trendLabels || []
+      
       const option = {
         title: { text: '成绩趋势', left: 'center' },
         tooltip: { trigger: 'axis' },
-        xAxis: { type: 'category', data: ['第1次', '第2次', '第3次', '第4次', '第5次'] },
+        xAxis: { type: 'category', data: trendLabels.length > 0 ? trendLabels : ['第1次', '第2次', '第3次', '第4次', '第5次'] },
         yAxis: { type: 'value', min: 0, max: 100, name: '分数' },
         series: [{
           type: 'line',
-          data: [statistics.avgScore || 0, statistics.avgScore || 0, statistics.avgScore || 0, statistics.avgScore || 0, statistics.avgScore || 0],
+          data: scoreTrend.length > 0 ? scoreTrend : [0, 0, 0, 0, 0],
           smooth: true,
           itemStyle: { color: '#1890ff' },
           areaStyle: { color: 'rgba(24, 144, 255, 0.2)' }
@@ -138,11 +141,11 @@ export default function ScoreStatistics() {
         <div style={{ display: 'flex', gap: 16 }}>
           <Select
             style={{ width: 150 }}
-            placeholder="筛选类型"
+            placeholder="全部类型"
             value={filterType}
             onChange={setFilterType}
-            allowClear
           >
+            <Option value={null}>全部</Option>
             <Option value={1}>课程</Option>
             <Option value={2}>作业</Option>
             <Option value={3}>考试</Option>
